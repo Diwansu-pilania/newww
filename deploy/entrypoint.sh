@@ -32,4 +32,7 @@ if [ "${RUN_MIGRATIONS:-1}" = "1" ]; then
   python manage.py createcachetable
   python manage.py collectstatic --noinput >/dev/null
 fi
+if [ -n "${DEMO_MODE:-}" ]; then  # the command itself checks DEMO_MODE is on
+  python manage.py ensure_demo_officer
+fi
 exec "$@"
