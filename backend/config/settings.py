@@ -195,8 +195,11 @@ OTP_MAX_ATTEMPTS = env_int("OTP_MAX_ATTEMPTS", 5)
 OTP_MAX_PER_HOUR = env_int("OTP_MAX_PER_HOUR", 6)
 # "console" (development only), "http" (generic HTTP SMS gateway) or "disabled"
 SMS_BACKEND = env("SMS_BACKEND", "console")
-# Only effective when DJANGO_DEBUG=true AND SMS_BACKEND=console. Never in production.
-OTP_DEV_MODE = env_bool("OTP_DEV_MODE", False) and DEBUG and SMS_BACKEND == "console"
+# DEMO_MODE=true: for a hosted demo/test deployment with no SMS gateway. Login codes are shown
+# on screen, so ANYONE can sign in as any registered officer. Never enable it with real data.
+DEMO_MODE = env_bool("DEMO_MODE", False)
+# Only effective when DJANGO_DEBUG=true AND SMS_BACKEND=console (or DEMO_MODE). Never in production.
+OTP_DEV_MODE = SMS_BACKEND == "console" and ((env_bool("OTP_DEV_MODE", False) and DEBUG) or DEMO_MODE)
 SMS_HTTP_URL = env("SMS_HTTP_URL", "")
 SMS_HTTP_METHOD = env("SMS_HTTP_METHOD", "POST")
 SMS_HTTP_AUTH_HEADER = env("SMS_HTTP_AUTH_HEADER", "")

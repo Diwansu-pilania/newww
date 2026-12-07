@@ -87,7 +87,7 @@ export default function Login({ offline }: { offline?: boolean }) {
           ) : (
             <form onSubmit={(e) => { e.preventDefault(); verify(); }} className="space-y-3">
               <p className="text-[13.5px] text-muted">{info} <span className="font-medium text-ink">{mobile}</span></p>
-              {devOtp && <Notice tone="warning">Development mode – SMS not sent. Code: <b className="tracking-widest">{devOtp}</b></Notice>}
+              {devOtp && <Notice tone="warning">Demo / development mode – SMS not sent. Code: <b className="tracking-widest">{devOtp}</b></Notice>}
               <Field label="6-digit code" required>
                 <div className="flex items-center gap-2">
                   <KeyRound className="h-5 w-5 text-muted" />

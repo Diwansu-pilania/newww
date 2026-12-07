@@ -60,12 +60,12 @@ class SMSBackend:
 
 
 class ConsoleSMSBackend(SMSBackend):
-    """Development only. Prints the message to the server console. Refuses to run when DEBUG is off."""
+    """Development only. Prints the message to the server console. Refuses to run unless DEBUG or DEMO_MODE is on."""
 
     name = "console"
 
     def send(self, mobile, message):
-        if not settings.DEBUG:
+        if not (settings.DEBUG or settings.DEMO_MODE):
             raise OTPError("SMS delivery is not configured on this server. Contact the system maintainer.", "sms_unconfigured", status=503)
         print(f"[DEV SMS] to {mobile}: {message}", flush=True)
 

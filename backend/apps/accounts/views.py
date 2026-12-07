@@ -90,7 +90,7 @@ def _otp_response(rec, dev_code, mobile):
         "expires_at": rec.expires_at,
         "resend_after_seconds": settings.OTP_RESEND_COOLDOWN_SECONDS,
     }
-    if dev_code:  # only possible when DEBUG + console SMS + OTP_DEV_MODE
+    if dev_code:  # only possible with console SMS and (DEBUG + OTP_DEV_MODE, or DEMO_MODE)
         data["dev_otp"] = dev_code
         data["detail"] = "Development mode: SMS is not sent. The code is shown on screen."
     return Response(data)
