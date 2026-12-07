@@ -6,7 +6,7 @@
 name: drone-fleet-portal
 
 x-app: &app
-  build: { context: ., dockerfile: deploy/Dockerfile }
+  build: { context: ., dockerfile: Dockerfile }
   image: drone-fleet-portal:latest
   env_file: .env
   environment:

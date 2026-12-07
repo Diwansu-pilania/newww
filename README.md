@@ -61,7 +61,8 @@ Also available outside the tabs: global search, quick actions, notification bell
 ```
 backend/            Django project (config/, apps/accounts|assets|operations|bookings|reports|core|ai, tests/)
 frontend/           React app (src/pages, src/components, src/lib, public/sw.js, manifest)
-deploy/             Dockerfile, entrypoint, nginx config
+Dockerfile          Production image (frontend build + Django/Uvicorn)
+deploy/             entrypoint, nginx config
 scripts/            backup.sh, restore.sh, make-selfsigned-cert.sh, dev-start.sh
 docs/               Documentation
 docker-compose.yml  Production stack (db, backend, worker, nginx, optional ollama)
