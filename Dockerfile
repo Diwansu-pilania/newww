@@ -22,6 +22,7 @@ RUN chmod +x /entrypoint.sh && mkdir -p /app/data/uploads /app/backend/staticfil
 USER portal
 WORKDIR /app/backend
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -fsS http://127.0.0.1:8000/api/health || exit 1
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD curl -fsS http://127.0.0.1:${PORT:-8000}/api/health || exit 1
 ENTRYPOINT ["/entrypoint.sh"]
-CMD ["uvicorn", "config.asgi:application", "--host", "0.0.0.0", "--port", "8000", "--workers", "3", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# PORT is set by hosts like Render/Railway; 8000 otherwise.
+CMD ["sh", "-c", "exec uvicorn config.asgi:application --host 0.0.0.0 --port ${PORT:-8000} --workers ${WEB_CONCURRENCY:-3} --proxy-headers --forwarded-allow-ips '*'"]

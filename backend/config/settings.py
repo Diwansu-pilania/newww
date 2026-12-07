@@ -40,6 +40,13 @@ if not SECRET_KEY:
 
 ALLOWED_HOSTS = [h.strip() for h in env("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,drone-portal.local").split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in env("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+# Render sets this to the service's public hostname (e.g. myapp.onrender.com).
+_render_host = env("RENDER_EXTERNAL_HOSTNAME")
+if _render_host:
+    if _render_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_render_host)
+    if f"https://{_render_host}" not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(f"https://{_render_host}")
 
 INSTALLED_APPS = [
     "django.contrib.contenttypes",
@@ -94,6 +101,19 @@ DATABASES = {
         "OPTIONS": {"options": "-c timezone=UTC"},
     }
 }
+# A single DATABASE_URL (as given by Render, Railway, Heroku...) overrides the POSTGRES_* values.
+if env("DATABASE_URL"):
+    from urllib.parse import parse_qsl, unquote, urlparse
+
+    _db = urlparse(env("DATABASE_URL"))
+    DATABASES["default"].update({
+        "NAME": unquote(_db.path.lstrip("/")),
+        "USER": unquote(_db.username or ""),
+        "PASSWORD": unquote(_db.password or ""),
+        "HOST": _db.hostname or "",
+        "PORT": str(_db.port or 5432),
+    })
+    DATABASES["default"]["OPTIONS"].update(dict(parse_qsl(_db.query)))  # e.g. sslmode=require
 
 # Rate-limit counters must be shared across worker processes, so use the database.
 CACHES = {
