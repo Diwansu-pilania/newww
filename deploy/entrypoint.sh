@@ -9,13 +9,23 @@ db_ready() {
     pg_isready -h "${POSTGRES_HOST:-db}" -p "${POSTGRES_PORT:-5432}" -U "${POSTGRES_USER:-droneportal}" >/dev/null 2>&1
   fi
 }
-tries=0
+if [ -z "${DATABASE_URL:-}" ] && [ -z "${POSTGRES_HOST:-}" ]; then
+  if [ -n "${RENDER:-}" ]; then
+    echo "ERROR: no database configured. Set DATABASE_URL to your Render PostgreSQL 'Internal Database URL'" >&2
+    echo "       (service -> Environment), or deploy with the render.yaml Blueprint, which sets it for you." >&2
+    exit 1
+  fi
+  echo "No DATABASE_URL or POSTGRES_HOST set: waiting for host 'db' (docker compose default)."
+fi
+waited=0
+limit=${DB_WAIT_SECONDS:-120}
 until db_ready; do
-  tries=$((tries + 1))
-  if [ -z "${DATABASE_URL:-}" ] && [ -z "${POSTGRES_HOST:-}" ] && [ "$tries" -eq 1 ]; then
-    echo "No DATABASE_URL or POSTGRES_HOST set: waiting for host 'db' (docker compose default)."
+  if [ "$waited" -ge "$limit" ]; then
+    echo "ERROR: database not reachable after ${limit}s. Check DATABASE_URL / POSTGRES_* (host, port, password, region)." >&2
+    exit 1
   fi
   echo "Waiting for database..."; sleep 2
+  waited=$((waited + 2))
 done
 if [ "${RUN_MIGRATIONS:-1}" = "1" ]; then
   python manage.py migrate --noinput
