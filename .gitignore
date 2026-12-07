@@ -1,0 +1,22 @@
+# Secrets / local config
+.env
+deploy/certs/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / build output
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Runtime data
+data/
+backups/
+*.log
+
+# Local tooling
+.claude/

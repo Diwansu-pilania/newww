@@ -1,0 +1,10 @@
+.venv
+tools
+data
+**/node_modules
+frontend/dist
+**/__pycache__
+.env
+deploy/certs
+backups
+*.log

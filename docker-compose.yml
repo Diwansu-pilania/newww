@@ -1,0 +1,77 @@
+# Drone Fleet Portal – production stack.
+#   cp .env.example .env   (then edit)
+#   ./scripts/make-selfsigned-cert.sh   (or place real certs in deploy/certs/)
+#   docker compose up -d --build
+# Optional local AI:  docker compose --profile ai up -d
+name: drone-fleet-portal
+
+x-app: &app
+  build: { context: ., dockerfile: deploy/Dockerfile }
+  image: drone-fleet-portal:latest
+  env_file: .env
+  environment:
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    PROTECTED_MEDIA_ROOT: /app/data/uploads
+    FRONTEND_DIST: /app/frontend/dist
+  volumes:
+    - uploads:/app/data/uploads
+  depends_on:
+    db: { condition: service_healthy }
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-droneportal}
+      POSTGRES_USER: ${POSTGRES_USER:-droneportal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    <<: *app
+
+  worker:
+    <<: *app
+    # Periodic checks: handover reminders, overdue returns, inspection due, issues affecting bookings.
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      PROTECTED_MEDIA_ROOT: /app/data/uploads
+      FRONTEND_DIST: /app/frontend/dist
+      RUN_MIGRATIONS: "0"
+    command: ["python", "manage.py", "fleet_jobs", "--loop", "--interval", "60"]
+    depends_on:
+      backend: { condition: service_started }
+    healthcheck: { disable: true }
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/nginx/portal.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/nginx/ratelimit.conf:/etc/nginx/conf.d/00-ratelimit.conf:ro
+      - ./deploy/certs:/etc/nginx/certs:ro
+    depends_on: [backend]
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["ai"]
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+    # After first start:  docker compose exec ollama ollama pull granite3.3:2b
+    # and set AI_ENABLED=true, OLLAMA_URL=http://ollama:11434 in .env
+
+volumes:
+  pgdata:
+  uploads:
+  ollama:
